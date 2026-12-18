@@ -15,7 +15,8 @@
   },
   "os": [
     "darwin",
-    "linux"
+    "linux",
+    "win32"
   ],
   "scripts": {
     "scope": "node --disable-warning=ExperimentalWarning src/cli.ts scope",
