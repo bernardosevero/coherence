@@ -28,7 +28,7 @@ import { ciNotes, ciSteps, forProject } from "../plugins/languages.ts";
 import type { CiStep } from "../plugins/plugin.ts";
 import { readEnforcementConfig } from "../records/index.ts";
 import { loadSpecModel } from "../spec/model.ts";
-import { isCoherenceItself, LOCKFILES, PACKAGE_NAME, type Io, type PackageManager as AnyManager } from "../core/index.ts";
+import { installedCommand, isCoherenceItself, LOCKFILES, PACKAGE_NAME, type Io, type PackageManager as AnyManager } from "../core/index.ts";
 
 export const CI_HOSTS = ["github"] as const;
 export type CiHost = (typeof CI_HOSTS)[number];
@@ -479,7 +479,7 @@ export function hasCoherenceWorkflow(root: string): boolean {
 /** The one line hooks install prints when no workflow runs Coherence: the command and its two modes. */
 export async function ciSuggestion(root: string): Promise<string> {
   if (hasCoherenceWorkflow(root)) return "";
-  const cli = (await isCoherenceItself(root)) ? "node src/cli.ts" : "npx --no -- coherence";
+  const cli = (await isCoherenceItself(root)) ? "node src/cli.ts" : installedCommand(root);
   return `CI: no workflow runs Coherence on pull requests; ${cli} ci install --host github --mode fail (${MODE_TEXT.fail}) or --mode comment (${MODE_TEXT.comment}) prints one, and --write writes it.\n`;
 }
 

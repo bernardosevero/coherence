@@ -164,7 +164,7 @@ export { registerDefectObserver, notifyDefectRecorded, type DefectObserver } fro
 export { JournalError, parseFlags, required, onePositional, type FlagShape, type Parsed } from "./args.ts";
 export { SESSION_TOKEN, sessionRefusal, fileStemOf } from "./session-token.ts";
 export { userCacheDir, userConfigDir, type HomeSources } from "./user-dir.ts";
-export { CLI_BESIDE, PACKAGE_ROOT, cliArgs, isCoherenceItself } from "./own-cli.ts";
+export { CLI_BESIDE, PACKAGE_ROOT, cliArgs, installedCommand, isCoherenceItself } from "./own-cli.ts";
 export { real, within, realpathOr } from "./path-identity.ts";
 export { writeAtomically, type AtomicWriteOptions } from "./atomic-write.ts";
 export { markRefreshDeferred, markUnderWay, readRefreshMark, refreshInBackgroundSlot, releaseRefresh, type RefreshMark, type RefreshSlot } from "./background-refresh.ts";

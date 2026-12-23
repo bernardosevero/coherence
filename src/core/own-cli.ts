@@ -7,8 +7,9 @@
  * any module may take it, telemetry.ts included, which version.ts imports.
  */
 
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { dirname, extname, resolve } from "node:path";
+import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PACKAGE_NAME } from "./config-name.ts";
 
@@ -21,6 +22,22 @@ export const CLI_BESIDE = fileURLToPath(new URL(`../cli${extname(fileURLToPath(i
 /** The arguments to node that run `cli` with `args`, as every child Coherence starts runs it. */
 export function cliArgs(cli: string, ...args: string[]): string[] {
   return ["--disable-warning=ExperimentalWarning", cli, ...args];
+}
+
+/**
+ * The command a message at `root` names to run the installed Coherence. On
+ * Windows, Bun writes coherence.exe where npx looks for npm's coherence.cmd,
+ * and npx then fails; bunx finds it. Only an install seen to be Bun's gets
+ * bunx, which would otherwise fetch the unrelated package named coherence.
+ */
+export function installedCommand(root: string): string {
+  for (let dir = resolve(root); ; dir = dirname(dir)) {
+    const shim = join(dir, "node_modules", ".bin", "coherence");
+    if (existsSync(shim) || existsSync(`${shim}.cmd`)) break;
+    if (existsSync(`${shim}.exe`)) return "bunx coherence";
+    if (dirname(dir) === dir) break;
+  }
+  return "npx --no -- coherence";
 }
 
 /** Whether the project at `root` is Coherence itself, whose CLI is its own source tree rather than an installed bin. */
