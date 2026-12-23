@@ -23,7 +23,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { LOCKFILES, PACKAGE_NAME, spawn, type PackageManager } from "../core/index.ts";
-import { installedPackage, projectFrom } from "../adapters/installed.ts";
+import { installedCommand, installedPackage, projectFrom } from "../adapters/installed.ts";
 import { isOwnHook, searchesCheckoutFirst } from "./hook-command.ts";
 import { WRITERS, writersUnmatched } from "./host-tools.ts";
 import { HOME_VAR, HOSTS, LOCAL_SETTINGS_FILE, SETTINGS_FILE, SIBLING, type Host } from "./project.ts";
@@ -170,7 +170,7 @@ export function copyLines(root: string, running: RunningCopy, others: readonly O
   const lines = [`Coherence ${running.version} runs this session: ${described(root, running)}${running.kind === "checkout" ? ", named by the hook command itself" : ""}.`];
   for (const other of others) {
     if (other.version === running.version) continue;
-    const reach = other.kind === "installed" ? `npx --no -- coherence` : `node ${shown(root, join(other.folder, "src", "cli.ts"))}`;
+    const reach = other.kind === "installed" ? installedCommand(root) : `node ${shown(root, join(other.folder, "src", "cli.ts"))}`;
     lines.push(`Another Coherence differs: ${described(root, other)} is ${other.version}, so ${reach} answers as ${other.version}, not as this session's ${running.version}; keep one, or update the other.`);
   }
   return lines;
@@ -261,7 +261,7 @@ export function narrowMatcherHooks(dir: string): { file: string; local: boolean;
 
 /** The session start's line for each settings file at `dir` whose hooks an earlier Coherence wrote must be reinstalled: they search in the earlier order, or their matcher leaves out a tool that writes; empty when none must. */
 export function earlierHookLines(dir: string): string[] {
-  const reinstall = (host: Host, local: boolean): string => `Reinstall them: npx --no -- coherence hooks install --host ${host}${local ? " --local" : ""}`;
+  const reinstall = (host: Host, local: boolean): string => `Reinstall them: ${installedCommand(dir)} hooks install --host ${host}${local ? " --local" : ""}`;
   return [
     ...earlierSearchHooks(dir).map(({ host, file, local }) => `Coherence hooks in ${file}: ${EARLIER_SEARCH}. ${reinstall(host, local)}`),
     ...narrowMatcherHooks(dir).map(({ file, local, missing }) => `Coherence hooks in ${file}: ${earlierMatcher(missing)}. ${reinstall("claude", local)}`),

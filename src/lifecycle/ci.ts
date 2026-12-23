@@ -23,6 +23,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { installedCommand } from "../adapters/installed.ts";
 import { registryOf, repositoryTop } from "../adapters/project-config.ts";
 import { ciNotes, ciSteps, forProject } from "../plugins/languages.ts";
 import type { CiStep } from "../plugins/plugin.ts";
@@ -479,7 +480,7 @@ export function hasCoherenceWorkflow(root: string): boolean {
 /** The one line hooks install prints when no workflow runs Coherence: the command and its two modes. */
 export async function ciSuggestion(root: string): Promise<string> {
   if (hasCoherenceWorkflow(root)) return "";
-  const cli = (await isCoherenceItself(root)) ? "node src/cli.ts" : "npx --no -- coherence";
+  const cli = (await isCoherenceItself(root)) ? "node src/cli.ts" : installedCommand(root);
   return `CI: no workflow runs Coherence on pull requests; ${cli} ci install --host github --mode fail (${MODE_TEXT.fail}) or --mode comment (${MODE_TEXT.comment}) prints one, and --write writes it.\n`;
 }
 

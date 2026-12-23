@@ -275,6 +275,14 @@ test("ci install prints without --write, writes with it, and never overwrites a 
   assert.deepEqual(readdirSync(dirname(path)), ["coherence.yml"], "and nothing is written beside it");
 });
 
+test("a message names bunx only where Bun left Windows a coherence.exe, which npx cannot find", async () => {
+  const bun = repository({ "package.json": ADOPTER_PACKAGE, "node_modules/.bin/coherence.exe": "", "nested/package.json": "{}" });
+  assert.match(await ciSuggestion(bun), /; bunx coherence ci install /);
+  assert.match(await ciSuggestion(join(bun, "nested")), /; bunx coherence ci install /, "a folder below the install");
+  const npm = repository({ "package.json": ADOPTER_PACKAGE, "node_modules/.bin/coherence.cmd": "", "node_modules/.bin/coherence": "" });
+  assert.match(await ciSuggestion(npm), /; npx --no -- coherence ci install /);
+});
+
 test("hooks install offers ci install and its two modes only while no workflow runs Coherence", async () => {
   const bare = repository({ "package.json": ADOPTER_PACKAGE });
   const line = await ciSuggestion(bare);
