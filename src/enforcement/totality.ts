@@ -44,7 +44,18 @@ function commandFor(config: RunnerSetup, filter: string): { command: string; arg
 }
 
 function shellQuote(value: string): string {
+  if (process.platform === "win32") return windowsQuote(value);
   return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * A string command runs under cmd.exe on Windows, which ignores single quotes.
+ * Double quotes group the value for the program's own argument parser; a quote
+ * inside, and backslashes before one, are escaped as that parser reads them.
+ * shortcut: cmd.exe still expands %NAME% inside the quotes; a filter holding % needs `test` as an argv array.
+ */
+function windowsQuote(value: string): string {
+  return `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
 }
 
 export async function runTotalityOracle(root: string, config: RunnerSetup, filter: string, timeoutMs = TOTALITY_TIMEOUT_MS): Promise<TotalityResult> {

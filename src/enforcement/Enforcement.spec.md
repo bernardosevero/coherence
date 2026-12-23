@@ -163,7 +163,7 @@ layer: engines
   crossing: harness -> instrument
   refuted: made the lifetime check return before looking at the root or the lock -> the totality oracle went red, then green once restored (2026-09-22)
   kinds: none
-- socket clients are authenticated: Every request line on the warm server's socket carries the root's token, a random secret in .coherence/run/http.json copied into the pointer, both readable by the user alone (mode 0600) as the socket is; a line without it, or with another, is refused and its connection closed.
+- socket clients are authenticated: Every request line on the warm server's socket carries the root's token, a random secret in .coherence/run/http.json copied into the pointer, both readable by the user alone (mode 0600) as the socket is (on Windows a named pipe, which has no mode); a line without it, or with another, is refused and its connection closed.
   over: every request line the socket reads, and the modes of the pointer, the token file, and the socket
   via: a socket client without the root's token is refused, and the token lives only in files this user can read
   because: security review item B-F12: the socket was unauthenticated, and a root whose path is too long puts it in the shared temp folder, where any local process could ask the instrument to read the tree or stop the server. A caller that can read the pointer is the user; one that cannot gets nothing

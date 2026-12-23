@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { readEnforcementConfig } from "../records/index.ts";
-import { runTotalityBatch } from "./totality.ts";
+import { runTotalityBatch, runTotalityOracle } from "./totality.ts";
 
 const made: string[] = [];
 after(() => {
@@ -36,4 +36,18 @@ test("a string test command that exits before its runner says it ran under /bin/
   writeFileSync(join(root, "coherence.config.json"), JSON.stringify({ language: "python", testFilterForm: "pytest", test: "true {filter}", testJson: `if [ -f ./.env ]; then . ./.env; else . ./.env.template; fi; ${runner}` }));
   const fixed = (await runTotalityBatch(root, readEnforcementConfig(root), ["a forged webhook is refused"]))!.get("a forged webhook is refused")!;
   assert.doesNotMatch(fixed.reason, /\/bin\/sh/, fixed.reason);
+});
+
+/**
+ * On Windows a string command runs under cmd.exe, which ignores single
+ * quotes: a filter with spaces arrived split into words, so `bun test -t
+ * {filter}` searched for the first word alone (PostHog/coherence#224).
+ */
+test("a string test command passes a filter with spaces as one argument", async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "coherence-shell-")));
+  made.push(root);
+  const probe = `node -e "console.log(process.argv.length === 2 && process.argv[1] === 'a forged webhook is refused' ? 'one argument' : 'split: ' + JSON.stringify(process.argv.slice(1)))" {filter}`;
+  writeFileSync(join(root, "coherence.config.json"), JSON.stringify({ language: "typescript", test: probe, testMatch: "one argument" }));
+  const result = await runTotalityOracle(root, readEnforcementConfig(root), "a forged webhook is refused");
+  assert.equal(result.verdict, "pass", `${result.reason}\n${result.tail}`);
 });

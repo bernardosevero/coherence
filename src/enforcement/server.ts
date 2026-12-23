@@ -64,6 +64,8 @@ import { CLI_BESIDE, cliArgs } from "../core/index.ts";
 export const RUN_DIR = join(".coherence", "run");
 export const DEFAULT_IDLE_MS = 5 * 60 * 1000;
 const SOCKET_PATH_LIMIT = 100;
+/** Windows has no Unix socket files: the server listens on a named pipe, which leaves no file to remove or chmod. */
+const NAMED_PIPE = process.platform === "win32";
 const SPAWN_WAIT_MS = 20_000;
 /** A lock whose live owner has not listened for this long is not a server; it is reclaimed. */
 const LOCK_GRACE_MS = SPAWN_WAIT_MS;
@@ -159,7 +161,9 @@ export function serverPaths(rootGiven: string, slot?: string): ServerPaths {
   const dir = join(root, RUN_DIR);
   const suffix = slot === undefined ? "" : `-${slot}`;
   const local = join(dir, `adapter${suffix}.sock`);
-  const socket = Buffer.byteLength(local) <= SOCKET_PATH_LIMIT ? local : join(tmpdir(), `coherence-${createHash("sha1").update(slot === undefined ? root : `${root}:${slot}`).digest("hex").slice(0, 12)}.sock`);
+  const hash = createHash("sha1").update(slot === undefined ? root : `${root}:${slot}`).digest("hex").slice(0, 12);
+  let socket = Buffer.byteLength(local) <= SOCKET_PATH_LIMIT ? local : join(tmpdir(), `coherence-${hash}.sock`);
+  if (NAMED_PIPE) socket = `\\\\.\\pipe\\coherence-${hash}`;
   return { root, dir, pointer: join(dir, `server${suffix}.json`), socket, lock: join(dir, `server${suffix}.lock`), http: join(dir, "http.json") };
 }
 
@@ -495,7 +499,7 @@ export async function serve(rootGiven: string, options: ServeOptions = {}): Prom
 
   mkdirSync(paths.dir, { recursive: true });
   // This process holds the lock, so a socket file left here belongs to a dead or displaced owner.
-  if (existsSync(paths.socket)) rmSync(paths.socket, { force: true });
+  if (!NAMED_PIPE && existsSync(paths.socket)) rmSync(paths.socket, { force: true });
   const record = rootToken(paths);
   const token = record.token;
 
@@ -541,7 +545,7 @@ export async function serve(rootGiven: string, options: ServeOptions = {}): Prom
     await new Promise<void>((r) => server.close(() => r()));
     // A server that lost the root leaves the socket, the pointer, and the lock to their new owner.
     if (owns()) {
-      rmSync(paths.socket, { force: true });
+      if (!NAMED_PIPE) rmSync(paths.socket, { force: true });
       try {
         const pointer = JSON.parse(readFileSync(paths.pointer, "utf8")) as Pointer;
         if (pointer.pid === process.pid) rmSync(paths.pointer, { force: true });
@@ -698,7 +702,8 @@ export async function serve(rootGiven: string, options: ServeOptions = {}): Prom
       server.once("error", reject);
       server.listen(paths.socket, () => r());
     });
-    chmodSync(paths.socket, 0o600);
+    // A pipe has no file mode; the root token still authenticates every client.
+    if (!NAMED_PIPE) chmodSync(paths.socket, 0o600);
   } catch (error) {
     await adapter.close();
     if (owns()) {

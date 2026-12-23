@@ -1,6 +1,7 @@
 # Setting up Coherence
 
-Coherence needs Node 22.18 or newer on macOS (Apple Silicon) or Linux. The package
+Coherence needs Node 22.18 or newer on macOS (Apple Silicon), Linux or Windows
+([Platform](#platform) has what differs there). The package
 is [`@posthog/coherence`](https://www.npmjs.com/package/@posthog/coherence)
 on npm, published from this repository with provenance; the dev dependency
 is the one way to set Coherence up, and every session start names the
@@ -125,7 +126,7 @@ Every key is in [config.md](config.md).
 
 ## Platform
 
-Coherence runs on Node 22.18 or newer, on macOS (Apple Silicon) or Linux, and
+Coherence runs on Node 22.18 or newer, on macOS (Apple Silicon), Linux or Windows, and
 reads TypeScript, Python and Rust projects, and projects that span more than
 one (a Python backend beside a TypeScript frontend: list both languages and a
 test setup per runner, as [docs/config.md](config.md#more-than-one-language) shows).
@@ -146,6 +147,12 @@ private-usage rule, an import-linter rule, or a `tach.toml` interface
 graded checker-choked by tach). Coherence's own reference search still covers
 what such a checker cannot see.
 Coherence verifies itself: every screenshot in the [tour](tour.md) is its own Scope reading.
+
+On Windows, Claude Code runs the hooks through Git Bash, so Git for Windows must
+be installed. The warm server listens on a named pipe instead of a socket
+file, and a string `test` command runs under `cmd.exe`
+([config.md](config.md#tests-how-a-totality-oracle-is-run) says what that changes). Coherence's own
+test suite runs on Linux in CI, not on Windows.
 
 The language adapters ask tsserver, Pyright and rust-analyzer for references. Where a Python
 project runs a checker that refuses a bypass, the chokepoint is graded on that
