@@ -23,12 +23,12 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 import { LOCKFILES, PACKAGE_NAME, spawn, type PackageManager } from "../core/index.ts";
-import { installedPackage, projectFrom } from "../adapters/installed.ts";
+import { installedCommand, installedPackage, projectFrom } from "../adapters/installed.ts";
 import { isOwnHook, searchesCheckoutFirst } from "./hook-command.ts";
 import { WRITERS, writersUnmatched } from "./host-tools.ts";
 import { HOME_VAR, HOSTS, LOCAL_SETTINGS_FILE, SETTINGS_FILE, SIBLING, type Host } from "./project.ts";
 import { coherenceVersion, readJson, telemetryDir, truthy, writeJson, type Env } from "./telemetry.ts";
-import { CLI_BESIDE, cliArgs, installedCommand } from "../core/index.ts";
+import { CLI_BESIDE, cliArgs } from "../core/index.ts";
 
 /** The registry document for the newest published release: its `version` field is the answer. */
 export const REGISTRY_LATEST = `https://registry.npmjs.org/${PACKAGE_NAME}/latest`;
