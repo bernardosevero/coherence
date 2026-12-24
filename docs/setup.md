@@ -152,10 +152,8 @@ On Windows, Claude Code runs the hooks through Git Bash, so Git for Windows must
 be installed. The warm server listens on a named pipe instead of a socket
 file, and a string `test` command runs under `cmd.exe`
 ([config.md](config.md#tests-how-a-totality-oracle-is-run) says what that changes). If Bun
-installed the package, run `bunx coherence` wherever these docs, a practice or a
-pull request report say `npx --no -- coherence`: npx cannot find the
-`coherence.exe` Bun writes. Coherence's own test suite runs on Linux in CI; a
-Windows job runs only the tests of what differs there.
+installed the package, run `bunx --no-install coherence` wherever these docs or a message say
+`npx --no -- coherence`: npx cannot find the `coherence.exe` Bun writes.
 
 The language adapters ask tsserver, Pyright and rust-analyzer for references. Where a Python
 project runs a checker that refuses a bypass, the chokepoint is graded on that

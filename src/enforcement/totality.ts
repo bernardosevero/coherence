@@ -39,23 +39,19 @@ function commandFor(config: RunnerSetup, filter: string): { command: string; arg
     const [command, ...args] = config.test;
     return { command: command!, args: [...args, filter], shell: false };
   }
-  const line = config.test.includes("{filter}") ? config.test.split("{filter}").join(shellQuote(filter)) : `${config.test} ${shellQuote(filter)}`;
+  const line = config.test.includes("{filter}") ? config.test.split("{filter}").join(shellFilter(filter)) : `${config.test} ${shellFilter(filter)}`;
   return { command: line, args: [], shell: true };
 }
 
 function shellQuote(value: string): string {
-  if (process.platform === "win32") return windowsQuote(value);
+  // Doubled, a backslash at the end does not escape the closing quote.
+  if (process.platform === "win32") return `"${value.replace(/\\+$/, "$&$&")}"`;
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-/**
- * A string command runs under cmd.exe on Windows, which ignores single quotes.
- * Double quotes group the value for the program's own argument parser; a quote
- * inside, and backslashes before one, are escaped as that parser reads them.
- * shortcut: cmd.exe still expands %NAME% inside the quotes; a filter holding % needs `test` as an argv array.
- */
-function windowsQuote(value: string): string {
-  return `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
+/** cmd.exe ends its quoting at any double quote and expands %NAME% inside it, so there the filter, a regex, spells both as escapes. */
+function shellFilter(filter: string): string {
+  return shellQuote(process.platform === "win32" ? filter.replaceAll('"', "\\x22").replaceAll("%", "\\x25") : filter);
 }
 
 export async function runTotalityOracle(root: string, config: RunnerSetup, filter: string, timeoutMs = TOTALITY_TIMEOUT_MS): Promise<TotalityResult> {
@@ -240,7 +236,7 @@ export async function runTotalityBatch(root: string, config: RunnerSetup, filter
   const substitute = (arg: string): string => arg.split("{filter}").join(filter).split("{out}").join(out);
   const plain: CommandSpec = Array.isArray(config.testJson)
     ? { command: config.testJson[0]!, args: config.testJson.slice(1).map(substitute), shell: false }
-    : { command: config.testJson.split("{filter}").join(shellQuote(filter)).split("{out}").join(shellQuote(out)), args: [] as string[], shell: true };
+    : { command: config.testJson.split("{filter}").join(shellFilter(filter)).split("{out}").join(shellQuote(out)), args: [] as string[], shell: true };
   const spec = observer === undefined ? plain : observer.wrap(plain);
   // The combined pattern and the report path are long and the same for every entry: shown collapsed.
   const shown = (Array.isArray(config.testJson) ? config.testJson.join(" ") : config.testJson)

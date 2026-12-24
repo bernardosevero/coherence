@@ -170,10 +170,10 @@ or move the setup into a script and name it. An argv array runs with no shell
 at all. When a batched command writes no report, the reason says that `/bin/sh`
 ran it and gives the first line it printed.
 
-On Windows a string command runs under `cmd.exe` instead. The filter and
-`{out}` are wrapped in double quotes, and `cmd.exe` still expands `%NAME%`
-inside them. Write `test` as an argv array when a filter can hold `%`, or when
-the command needs `sh` syntax.
+On Windows a string command runs under `cmd.exe` instead, where a `"` or `%` in
+the filter arrives as `\x22` or `\x25`, the same character to a regex. `cmd.exe`
+takes at most 8191 characters, so a `testJson` over many bullets needs an argv
+array, which starts an `.exe` such as `node` or `bun` and not a `.cmd` such as `npx`.
 
 ## More than one language
 
