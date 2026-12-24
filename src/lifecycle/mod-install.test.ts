@@ -45,7 +45,7 @@ test("install stops at the first claude plugin step that fails", () => {
   assert.match(installMod("/p", absent)[0]!.said, /claude could not be run \(spawn claude ENOENT\)/);
 });
 
-/** A `claude` on the PATH that writes the personal settings as Claude Code's plugin commands do, and logs each call. Windows cannot start a script by that name and would run the user's own claude, so the tests that need it skip there. */
+/** A `claude` on the PATH that writes the personal settings as Claude Code's plugin commands do, and logs each call. */
 const FAKE_CLAUDE = `#!/usr/bin/env node
 const fs = require("fs");
 const args = process.argv.slice(2);
@@ -62,7 +62,7 @@ fs.writeFileSync(file, JSON.stringify(s, null, 2) + "\\n");
 console.log(JSON.stringify({ outcome: "ok", message: "done: " + verb }));
 `;
 
-test("hooks install --mod installs the mod at the personal scope from Coherence's repository, hands it the personal hooks, keeps the team's and names them, and uninstall takes out the mod and its declaration alone", { skip: process.platform === "win32" }, async () => {
+test("hooks install --mod installs the mod at the personal scope from Coherence's repository, hands it the personal hooks, keeps the team's and names them, and uninstall takes out the mod and its declaration alone", async () => {
   const project = await mkdtemp(join(tmpdir(), "coherence-mod-install-"));
   try {
     assert.equal(spawnSync("git", ["init", "-q"], { cwd: project }).status, 0);
@@ -126,7 +126,7 @@ test("while the mod is the only thing running Coherence, removing the last setti
   }
 });
 
-test("hooks install --mod --shared enables the mod in the committed settings in place of the committed Claude Code hooks, keeps the other host's, and uninstall takes it out", { skip: process.platform === "win32" }, async () => {
+test("hooks install --mod --shared enables the mod in the committed settings in place of the committed Claude Code hooks, keeps the other host's, and uninstall takes it out", async () => {
   const project = await mkdtemp(join(tmpdir(), "coherence-mod-shared-"));
   try {
     assert.equal(spawnSync("git", ["init", "-q"], { cwd: project }).status, 0);

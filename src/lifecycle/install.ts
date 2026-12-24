@@ -226,10 +226,9 @@ export function locatedPrefix(sub = "", local = false, host: Host = "claude"): s
 
 export const LOCATED_PREFIX = locatedPrefix();
 
-/** Where the located command would find Coherence from `root`, under `env`; undefined when it would find nothing, null where no sh is on PATH to ask (PowerShell; the host runs the hooks through Git Bash's own). */
-export function locate(root: string, env: NodeJS.ProcessEnv = process.env, sub = ""): string | null | undefined {
+/** Where the located command would find Coherence from `root`, under `env`; undefined when it would find nothing. */
+export function locate(root: string, env: NodeJS.ProcessEnv = process.env, sub = ""): string | undefined {
   const run = spawnSync("sh", ["-c", `${locateShell(sub)}; printf '%s' "$coherence"`], { cwd: root, env: { ...env, CLAUDE_PROJECT_DIR: root }, encoding: "utf8" });
-  if ((run.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT") return null;
   const found = run.status === 0 ? run.stdout : "";
   return found === "" ? undefined : found;
 }

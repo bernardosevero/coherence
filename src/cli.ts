@@ -247,7 +247,6 @@ const THIS_CLI = realpathSync(fileURLToPath(import.meta.url));
 async function locateNote(call: CommandCall, root: string, sub = ""): Promise<string> {
   const { locate } = await import("./lifecycle/install.ts");
   const found = locate(root, call.env, sub);
-  if (found === null) return "";
   const reached = reachNote(root, found === undefined ? undefined : realpathSync(found), THIS_CLI);
   if (reached !== undefined) return reached;
   return (

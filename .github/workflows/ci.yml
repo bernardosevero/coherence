@@ -174,20 +174,14 @@ jobs:
           node --disable-warning=ExperimentalWarning src/cli.ts query mirrors --paradigms --limit 20 > "$RUNNER_TEMP/paradigms.txt" 2>&1 || true
           { echo '### Restatements'; echo; echo '```'; cat "$RUNNER_TEMP/restatements.txt"; echo '```'; echo; echo '### Paradigms'; echo; echo '```'; cat "$RUNNER_TEMP/paradigms.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-  # What differs on Windows: the install, the warm server's named pipe,
-  # cmd.exe's quoting, console windows, path separators and a temporary folder
-  # below the user's home. The rest of the unit suite still assumes ps, sh, file
-  # modes and forward slashes, so these files run by name, without the leak
-  # guard, which reads ps.
+  # The tests of what differs on Windows; the rest of the unit suite assumes ps, sh and file modes.
   windows:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      # Full history: a practice's pitfalls may cite commits, and the spec check confirms each exists.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -196,17 +190,11 @@ jobs:
       - name: Install
         run: npm ci
 
-      - name: Typecheck
-        run: npm run -s typecheck
-
       - name: Windows tests
         env:
           COHERENCE_NO_WARM_UP: "1"
           COHERENCE_NO_UPDATE_CHECK: "1"
-        run: node --disable-warning=ExperimentalWarning --test src/enforcement/windows.test.ts src/enforcement/shell.test.ts src/lifecycle/user-dir.test.ts
-
-      - name: Spec check
-        run: npm run -s spec:check
+        run: node --disable-warning=ExperimentalWarning --test src/enforcement/windows.test.ts src/enforcement/shell.test.ts
 
   # One check that stands for the rest: green only when every shard, the checks, the parsers' build and Windows are.
   verify:

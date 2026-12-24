@@ -43,18 +43,13 @@ function commandFor(config: RunnerSetup, filter: string): { command: string; arg
   return { command: line, args: [], shell: true };
 }
 
-/** One argument of a string command. It runs under cmd.exe on Windows, which ignores single quotes; there a backslash before the closing double quote is doubled. */
 function shellQuote(value: string): string {
+  // Doubled, a backslash at the end does not escape the closing quote.
   if (process.platform === "win32") return `"${value.replace(/\\+$/, "$&$&")}"`;
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-/**
- * A filter as one argument of a string command. cmd.exe takes every double
- * quote as its own, escaped or not, so one in a test's name would let what
- * follows it run as a command; and it expands %NAME% inside quotes. A filter
- * is a regex, so on Windows it spells the two \x22 and \x25.
- */
+/** cmd.exe ends its quoting at any double quote and expands %NAME% inside it, so there the filter, a regex, spells both as escapes. */
 function shellFilter(filter: string): string {
   return shellQuote(process.platform === "win32" ? filter.replaceAll('"', "\\x22").replaceAll("%", "\\x25") : filter);
 }
@@ -292,13 +287,9 @@ export async function runTotalityBatch(root: string, config: RunnerSetup, filter
   }
 }
 
-/** Kill a process and every process below it, found through ps, or on Windows, which has none, by taskkill; a process already gone is skipped. */
+/** Kill a process and every process below it, found through ps; a process already gone is skipped. */
 export function killTree(pid: number | undefined): void {
   if (pid === undefined) return;
-  if (process.platform === "win32") {
-    spawnSync("taskkill", ["/pid", String(pid), "/t", "/f"]);
-    return;
-  }
   const listed = spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
   const children = new Map<number, number[]>();
   for (const line of (listed.stdout ?? "").split("\n")) {

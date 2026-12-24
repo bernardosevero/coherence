@@ -191,7 +191,7 @@ test("the CLI installs into the current directory and reports status", async () 
     assert.match(shown.stdout, /claude: .*\n  SessionStart: .*exec node "\$coherence" "\$@"; }; coherence hook SessionStart/);
     assert.match(shown.stdout, /codex: .*\(absent\)/);
 
-    const noHost = await inProcess(["hooks", "install", "--host", "claude"], { cwd: dir });
+    const noHost = await inProcess(["hooks", "install"], { cwd: dir });
     assert.equal(noHost.status, 64);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -483,17 +483,6 @@ function git(cwd: string, ...args: string[]): void {
   const run = spawnSync("git", ["-c", "user.email=t@example.com", "-c", "user.name=t", ...args], { cwd, encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
 }
-
-test("where no sh is on PATH to ask, hooks install does not say the hooks cannot find Coherence", async () => {
-  const project = await mkdtemp(join(tmpdir(), "coherence-no-sh-"));
-  try {
-    const run = await inProcess(["hooks", "install", "--host", "claude"], { cwd: project, env: { ...process.env, PATH: "", Path: undefined } });
-    assert.equal(run.status, 0, run.stderr);
-    assert.doesNotMatch(run.stdout, /cannot find Coherence/);
-  } finally {
-    await rm(project, { recursive: true, force: true });
-  }
-});
 
 test("a hook without Coherence installed tells the user once and the agent how to supply it, and is otherwise silent", async () => {
   const parent = await mkdtemp(join(tmpdir(), "coherence-absent-"));

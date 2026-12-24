@@ -219,26 +219,18 @@ type Callable = (...args: unknown[]) => unknown;
  */
 export const PATHSPEC_ENV = ["GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"] as const;
 
-/**
- * A call's arguments as they leave here: a git call's environment holds none
- * of PATHSPEC_ENV, and on Windows a child opens no console window, as each
- * would under a parent with no console of its own (the warm server, and all
- * else that runs detached), unless its options say otherwise.
- */
+/** A git call's arguments with an environment that holds none of PATHSPEC_ENV; on Windows every call's also ask for no console window, which each child of the warm server would open. */
 function controlled(args: unknown[]): unknown[] {
   const git = /(^|[\\/])git(\.exe)?$/.test(String(args[0] ?? ""));
-  const windows = process.platform === "win32";
-  if (!git && !windows) return args;
-  const at = Array.isArray(args[1]) || (args[1] === undefined && typeof args[2] === "object") ? 2 : 1;
+  if (!git && process.platform !== "win32") return args;
+  const at = Array.isArray(args[1]) || (args[1] == null && args.length > 2) ? 2 : 1;
   const given = args[at];
-  const options: { env?: NodeJS.ProcessEnv; windowsHide?: boolean } = { ...(windows ? { windowsHide: true } : {}), ...(typeof given === "object" ? given : {}) };
-  if (git) {
-    options.env = { ...(options.env ?? process.env) };
-    for (const name of PATHSPEC_ENV) delete options.env[name];
-  }
+  const options = typeof given === "object" && given !== null ? (given as { env?: NodeJS.ProcessEnv }) : {};
+  const env = { ...(options.env ?? process.env) };
+  if (git) for (const name of PATHSPEC_ENV) delete env[name];
   const next = [...args];
-  if (typeof given === "function") next.splice(at, 0, options);
-  else next[at] = options;
+  if (typeof given === "function" || given === undefined) next.splice(at, 0, { windowsHide: true, env });
+  else next[at] = { windowsHide: true, ...options, env };
   return next;
 }
 

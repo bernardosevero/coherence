@@ -64,7 +64,7 @@ import { CLI_BESIDE, cliArgs } from "../core/index.ts";
 export const RUN_DIR = join(".coherence", "run");
 export const DEFAULT_IDLE_MS = 5 * 60 * 1000;
 const SOCKET_PATH_LIMIT = 100;
-/** Windows has no Unix socket files: the server listens on a named pipe, which leaves no file to remove or chmod. */
+/** On Windows the server listens on a named pipe, which leaves no file to remove or chmod; the root token still authenticates every client. */
 const NAMED_PIPE = process.platform === "win32";
 const SPAWN_WAIT_MS = 20_000;
 /** A lock whose live owner has not listened for this long is not a server; it is reclaimed. */
@@ -702,7 +702,6 @@ export async function serve(rootGiven: string, options: ServeOptions = {}): Prom
       server.once("error", reject);
       server.listen(paths.socket, () => r());
     });
-    // A pipe has no file mode; the root token still authenticates every client.
     if (!NAMED_PIPE) chmodSync(paths.socket, 0o600);
   } catch (error) {
     await adapter.close();
