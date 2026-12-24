@@ -174,9 +174,11 @@ jobs:
           node --disable-warning=ExperimentalWarning src/cli.ts query mirrors --paradigms --limit 20 > "$RUNNER_TEMP/paradigms.txt" 2>&1 || true
           { echo '### Restatements'; echo; echo '```'; cat "$RUNNER_TEMP/restatements.txt"; echo '```'; echo; echo '### Paradigms'; echo; echo '```'; cat "$RUNNER_TEMP/paradigms.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-  # What differs on Windows: the install, the warm server's named pipe, and
-  # cmd.exe's quoting. The rest of the unit suite needs ps, sh and file modes,
-  # so these files run by name, without the leak guard, which reads ps.
+  # What differs on Windows: the install, the warm server's named pipe,
+  # cmd.exe's quoting, console windows, path separators and a temporary folder
+  # below the user's home. The rest of the unit suite still assumes ps, sh, file
+  # modes and forward slashes, so these files run by name, without the leak
+  # guard, which reads ps.
   windows:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -201,7 +203,7 @@ jobs:
         env:
           COHERENCE_NO_WARM_UP: "1"
           COHERENCE_NO_UPDATE_CHECK: "1"
-        run: node --disable-warning=ExperimentalWarning --test src/enforcement/windows.test.ts src/enforcement/shell.test.ts
+        run: node --disable-warning=ExperimentalWarning --test src/enforcement/windows.test.ts src/enforcement/shell.test.ts src/lifecycle/user-dir.test.ts
 
       - name: Spec check
         run: npm run -s spec:check

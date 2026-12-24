@@ -39,23 +39,24 @@ function commandFor(config: RunnerSetup, filter: string): { command: string; arg
     const [command, ...args] = config.test;
     return { command: command!, args: [...args, filter], shell: false };
   }
-  const line = config.test.includes("{filter}") ? config.test.split("{filter}").join(shellQuote(filter)) : `${config.test} ${shellQuote(filter)}`;
+  const line = config.test.includes("{filter}") ? config.test.split("{filter}").join(shellFilter(filter)) : `${config.test} ${shellFilter(filter)}`;
   return { command: line, args: [], shell: true };
 }
 
+/** One argument of a string command. It runs under cmd.exe on Windows, which ignores single quotes; there a backslash before the closing double quote is doubled. */
 function shellQuote(value: string): string {
-  if (process.platform === "win32") return windowsQuote(value);
+  if (process.platform === "win32") return `"${value.replace(/\\+$/, "$&$&")}"`;
   return `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
 /**
- * A string command runs under cmd.exe on Windows, which ignores single quotes.
- * Double quotes group the value for the program's own argument parser; a quote
- * inside, and backslashes before one, are escaped as that parser reads them.
- * shortcut: cmd.exe still expands %NAME% inside the quotes; a filter holding % needs `test` as an argv array.
+ * A filter as one argument of a string command. cmd.exe takes every double
+ * quote as its own, escaped or not, so one in a test's name would let what
+ * follows it run as a command; and it expands %NAME% inside quotes. A filter
+ * is a regex, so on Windows it spells the two \x22 and \x25.
  */
-function windowsQuote(value: string): string {
-  return `"${value.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, "$1$1")}"`;
+function shellFilter(filter: string): string {
+  return shellQuote(process.platform === "win32" ? filter.replaceAll('"', "\\x22").replaceAll("%", "\\x25") : filter);
 }
 
 export async function runTotalityOracle(root: string, config: RunnerSetup, filter: string, timeoutMs = TOTALITY_TIMEOUT_MS): Promise<TotalityResult> {
@@ -240,7 +241,7 @@ export async function runTotalityBatch(root: string, config: RunnerSetup, filter
   const substitute = (arg: string): string => arg.split("{filter}").join(filter).split("{out}").join(out);
   const plain: CommandSpec = Array.isArray(config.testJson)
     ? { command: config.testJson[0]!, args: config.testJson.slice(1).map(substitute), shell: false }
-    : { command: config.testJson.split("{filter}").join(shellQuote(filter)).split("{out}").join(shellQuote(out)), args: [] as string[], shell: true };
+    : { command: config.testJson.split("{filter}").join(shellFilter(filter)).split("{out}").join(shellQuote(out)), args: [] as string[], shell: true };
   const spec = observer === undefined ? plain : observer.wrap(plain);
   // The combined pattern and the report path are long and the same for every entry: shown collapsed.
   const shown = (Array.isArray(config.testJson) ? config.testJson.join(" ") : config.testJson)
@@ -291,9 +292,13 @@ export async function runTotalityBatch(root: string, config: RunnerSetup, filter
   }
 }
 
-/** Kill a process and every process below it, found through ps; a process already gone is skipped. */
+/** Kill a process and every process below it, found through ps, or on Windows, which has none, by taskkill; a process already gone is skipped. */
 export function killTree(pid: number | undefined): void {
   if (pid === undefined) return;
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/pid", String(pid), "/t", "/f"]);
+    return;
+  }
   const listed = spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
   const children = new Map<number, number[]>();
   for (const line of (listed.stdout ?? "").split("\n")) {

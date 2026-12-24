@@ -7,6 +7,7 @@
  * folder a process starts in.
  */
 
+import { realpathSync } from "node:fs";
 import { homedir, tmpdir, userInfo } from "node:os";
 import { isAbsolute, join } from "node:path";
 
@@ -44,6 +45,11 @@ export function userConfigDir(env: Record<string, string | undefined> = process.
  * (the parse store's folders: usersAlone in src/plugins/syntax-trees.ts).
  */
 function homeOf(env: Record<string, string | undefined>, sources: HomeSources): string {
+  return homesOf(env, sources)[0] ?? join(tmpdir(), `coherence-home-${process.getuid?.() ?? "user"}`);
+}
+
+/** Every absolute answer to where the user's home is, in homeOf's order: a process can be given a HOME that is not the account's. */
+function homesOf(env: Record<string, string | undefined>, sources: HomeSources): string[] {
   const asked = (source: () => string): string | undefined => {
     try {
       return source();
@@ -52,6 +58,17 @@ function homeOf(env: Record<string, string | undefined>, sources: HomeSources): 
       return undefined;
     }
   };
-  for (const home of [env["HOME"], asked(sources.account), asked(sources.home)]) if (home !== undefined && isAbsolute(home)) return home;
-  return join(tmpdir(), `coherence-home-${process.getuid?.() ?? "user"}`);
+  return [env["HOME"], asked(sources.account), asked(sources.home)].filter((home): home is string => home !== undefined && isAbsolute(home));
+}
+
+/** Whether `dir` is the user's home, compared as folders: Windows also spells C:\Users\runneradmin as C:\Users\RUNNER~1, which only the native realpath undoes. */
+export function isUserHome(dir: string, env: Record<string, string | undefined> = process.env): boolean {
+  return homesOf(env, SYSTEM).some((home) => {
+    try {
+      return realpathSync.native(home) === realpathSync.native(dir);
+    } catch {
+      // A HOME that names no folder.
+      return false;
+    }
+  });
 }

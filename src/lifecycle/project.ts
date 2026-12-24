@@ -4,7 +4,7 @@
  * durable. Lexicon loading and project-identity helpers live in `src/lexicon/`.
  */
 
-import { CONFIG_FILE, perProcess, real, realpathOr, spawnSync, within } from "../core/index.ts";
+import { CONFIG_FILE, isUserHome, perProcess, real, realpathOr, spawnSync, within } from "../core/index.ts";
 import { existsSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { STORE_FOLDERS } from "../records/index.ts";
@@ -22,6 +22,11 @@ export const PROJECT_DIR_VAR = "CLAUDE_PROJECT_DIR";
  * nearest directory at or above that one holding a host settings file. This
  * is the tree the hook may read and write, whatever cwd arrives on stdin.
  *
+ * The settings in the user's home (~/.claude/settings.json) are the user's
+ * own and make it no project, unless it holds coherence.config.json. On
+ * Windows the temporary folder lies below the home, so a hook run there took
+ * the home for its project and left a .coherence folder in it.
+ *
  * The environment variable is checked for agreement because a process started
  * elsewhere has inherited a name that is not about the tree it is running in.
  * Nothing is returned rather than a guess: a hook the host ran from outside
@@ -34,7 +39,7 @@ export function installedRoot(fallback: string, env: NodeJS.ProcessEnv = process
   if (typeof named === "string" && named !== "" && existsSync(named) && within(named, start)) return real(named);
   let dir = start;
   for (;;) {
-    if ([...Object.values(SETTINGS_FILE), ...Object.values(LOCAL_SETTINGS_FILE)].some((file) => existsSync(join(dir, file)))) return dir;
+    if ([...Object.values(SETTINGS_FILE), ...Object.values(LOCAL_SETTINGS_FILE)].some((file) => existsSync(join(dir, file)))) return !holds(dir, CONFIG_FILE, false) && isUserHome(dir, env) ? undefined : dir;
     const up = dirname(dir);
     if (up === dir) return undefined;
     dir = up;
@@ -56,9 +61,9 @@ export const DURABLE_FOLDERS: readonly string[] = [...RECORD_STORES, "hooks"];
 /**
  * The project a command run from `cwd` acts on: the nearest folder, up to the
  * top of the git checkout it is in, that holds coherence.config.json; failing
- * that, the nearest that holds .coherence; failing both, `cwd` itself. A
- * command run from a subfolder then reads and writes the project's records,
- * never a second store it would create where it stood.
+ * that, the nearest that holds .coherence, the user's home aside; failing
+ * both, `cwd` itself. A command run from a subfolder then reads and writes the
+ * project's records, never a second store it would create where it stood.
  */
 export function projectRoot(cwd: string): string {
   const start = resolve(cwd);
@@ -120,7 +125,9 @@ export function registryRoute(registry: Registry, subjects: readonly string[], c
 /**
  * The nearest folder at or above `start`, up to `ceiling` (a real path,
  * included) or the filesystem's root, that holds coherence.config.json;
- * failing that, the nearest that holds .coherence; failing both, nothing.
+ * failing that, the nearest that holds .coherence, the user's home aside,
+ * where hooks install would write the user's own settings; failing both,
+ * nothing.
  * Stats only: no git, no read.
  */
 export function enclosingProject(start: string, ceiling?: string): string | undefined {
@@ -129,7 +136,7 @@ export function enclosingProject(start: string, ceiling?: string): string | unde
     ancestors.push(dir);
     if ((ceiling !== undefined && realpathOr(dir) === ceiling) || dirname(dir) === dir) break;
   }
-  return ancestors.find((dir) => holds(dir, CONFIG_FILE, false)) ?? ancestors.find((dir) => holds(dir, ".coherence", true));
+  return ancestors.find((dir) => holds(dir, CONFIG_FILE, false)) ?? ancestors.find((dir) => holds(dir, ".coherence", true) && !isUserHome(dir));
 }
 
 /**

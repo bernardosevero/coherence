@@ -107,14 +107,14 @@ export function locateServer(pkg: string, bin: string, root: string, coherenceFr
 /**
  * The command a message at `root` names to run the installed Coherence. On
  * Windows, Bun writes coherence.exe where npx looks for npm's coherence.cmd,
- * and npx then fails; bunx finds it. Only an install seen to be Bun's gets
- * bunx, which would otherwise fetch the unrelated package named coherence.
+ * and npx then fails; bunx finds it, with --no-install, without which it
+ * fetches the unrelated package named coherence where the install is missing.
  */
 export function installedCommand(root: string): string {
   for (const folder of createRequire(projectFrom(root)).resolve.paths("coherence") ?? []) {
     const shim = join(folder, ".bin", "coherence");
     if (existsSync(shim) || existsSync(`${shim}.cmd`)) break;
-    if (existsSync(`${shim}.exe`)) return "bunx coherence";
+    if (existsSync(`${shim}.exe`)) return "bunx --no-install coherence";
   }
   return "npx --no -- coherence";
 }

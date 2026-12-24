@@ -390,6 +390,12 @@ layer: engines
   because: a billing adopter's agent wrote a .env fallback with ||, which sh never reaches after a failed dot command, so all three tests read not run and nothing said that the shell, not the runner, had stopped (PostHog/billing#2703, 2026-11-13)
   refuted: shellSaid in totality.ts said nothing for a string command -> "a string test command that exits before its runner says it ran under /bin/sh and what it printed first" went red in shell.test.ts on its own assertion; restored from a copy, byte for byte, green batched and alone (2026-11-18)
   kinds: none
+- a name reaches the runner as text: A string test command passes a test's name to its runner as one argument and the shell reads none of it: in single quotes under sh, and under Windows's cmd.exe in double quotes, with a quote or a % in the name spelled as a regex escape.
+  over: a name holding only spaces, and one holding a lone quote, an ampersand, a redirect, a pipe between quotes, %PATH% and a trailing backslash
+  via: a string test command passes quotes, % and shell syntax in a test's name as text, and runs none of it
+  because: cmd.exe ignores single quotes, so on Windows a runner got a name's first word alone (PostHog/coherence#224); and it ends its own quoting at every double quote, so one escaped for the runner let the rest of the name run as a command
+  refuted: on Windows, a quote escaped as \" for the runner -> "a string test command passes quotes, % and shell syntax in a test's name as text, and runs none of it" went red in shell.test.ts on its own assertion; restored byte for byte, green (2026-12-23)
+  kinds: none
 - a parametrized case belongs to its test: In a batched pass, a reported test whose title is a via followed by its parameters in brackets, as pytest names each case of a parametrized test (test_x[a]), belongs to that via, so the via is graded by all its cases, failing when one fails; a test whose name only starts with the via (test_x_other) never does, and a via naming one case keeps to that case.
   over: a JUnit report with two passing cases of test_routes_refuse and a failing test_routes_refuse_more, one with a failing case among two, and a via naming one case
   via: a parametrized pytest test is graded by its cases: each test_x[param] belongs to the via test_x, and test_x_other does not

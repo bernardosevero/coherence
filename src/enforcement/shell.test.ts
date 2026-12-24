@@ -8,7 +8,7 @@
  */
 
 import assert from "node:assert/strict";
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -49,5 +49,17 @@ test("a string test command passes a filter with spaces as one argument", async 
   const probe = `node -e "console.log(process.argv.length === 2 && process.argv[1] === 'a forged webhook is refused' ? 'one argument' : 'split: ' + JSON.stringify(process.argv.slice(1)))" {filter}`;
   writeFileSync(join(root, "coherence.config.json"), JSON.stringify({ language: "typescript", test: probe, testMatch: "one argument" }));
   const result = await runTotalityOracle(root, readEnforcementConfig(root), "a forged webhook is refused");
+  assert.equal(result.verdict, "pass", `${result.reason}\n${result.tail}`);
+});
+
+/** cmd.exe ends its quoting at a double quote, escaped or not, so what followed one in a test's name ran as a command. */
+test("a string test command passes quotes, % and shell syntax in a test's name as text, and runs none of it", async () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "coherence-shell-")));
+  made.push(root);
+  const name = 'cuts a 5" pipe & echo ran> ran & rem "a|b" at 100% of %PATH% \\';
+  writeFileSync(join(root, "probe.mjs"), `const [pattern, ...rest] = process.argv.slice(2);\nconsole.log(rest.length === 0 && new RegExp("^" + pattern + "$").test(${JSON.stringify(name)}) ? "one argument" : "split: " + JSON.stringify(process.argv.slice(2)));\n`);
+  writeFileSync(join(root, "coherence.config.json"), JSON.stringify({ language: "typescript", test: "node probe.mjs {filter}", testMatch: "one argument" }));
+  const result = await runTotalityOracle(root, readEnforcementConfig(root), name);
+  assert.ok(!existsSync(join(root, "ran")), "nothing in the name ran");
   assert.equal(result.verdict, "pass", `${result.reason}\n${result.tail}`);
 });

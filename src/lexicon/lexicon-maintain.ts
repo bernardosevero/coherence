@@ -8,7 +8,7 @@ import {
   realpathSync,
   unlinkSync,
 } from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { isCoherenceItself, writeAtomically } from "../core/index.ts";
 import { decide } from "../journal/verbs.ts";
 import { loadJournal, sessionFile } from "../journal/store.ts";
@@ -95,12 +95,12 @@ export function proposalIdOf(draft: Omit<Proposal, "id">): string {
 export function confined(root: string, name: string, what = "lexicon path"): string {
   const path = resolve(root, name);
   const rel = relative(resolve(root), path);
-  if (isAbsolute(rel) || rel === ".." || rel.startsWith("../"))
+  if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`))
     throw new Error(`${what} is outside the project root`);
   let existing = path;
   while (!existsSync(existing)) existing = dirname(existing);
   const actual = relative(realpathSync(root), realpathSync(existing));
-  if (isAbsolute(actual) || actual === ".." || actual.startsWith("../"))
+  if (isAbsolute(actual) || actual === ".." || actual.startsWith(`..${sep}`))
     throw new Error(`${what} follows a link outside the project root`);
   return path;
 }
