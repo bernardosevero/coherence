@@ -1,13 +1,14 @@
-/** The warm server on Windows, where it listens on a named pipe (PostHog/coherence#224); server.test.ts needs ps and file modes. */
+/** What differs on Windows (PostHog/coherence#224). server.test.ts needs ps and file modes, so the named pipe is tested here. */
 
 import assert from "node:assert/strict";
 import { ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
+import { confined } from "../lexicon/lexicon-maintain.ts";
 import { connectAdapter, openLineClient, serverPaths } from "./server.ts";
 
 const skip = process.platform !== "win32";
@@ -71,4 +72,11 @@ test("on Windows a child opens no console window unless its options ask for one"
   await once(spawn(process.execPath, ["-e", ""]), "exit");
   await once(spawn(process.execPath, ["-e", ""], { windowsHide: false }), "exit");
   assert.deepEqual(started.mock.calls.map((call) => call.arguments[0].windowsHide), [true, false]);
+});
+
+test("on Windows a lexicon path that leaves the project is refused, through a link too", { skip }, () => {
+  const [root, other] = [project(), project()];
+  assert.throws(() => confined(root, join(other, "terms.md")), /outside the project root/);
+  symlinkSync(other, join(root, "link"), "junction");
+  assert.throws(() => confined(root, "link/terms.md"), /follows a link outside the project root/);
 });
